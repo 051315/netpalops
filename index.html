@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NetPALOPS">
+<meta name="theme-color" content="#00e5a0">
+<link rel="manifest" href="manifest.json">
+
+<!-- Apple touch icon (inline SVG converted to data URI) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23080810' rx='80'/%3E%3Ctext x='256' y='320' font-size='260' text-anchor='middle' fill='%2300e5a0'%3E🌍%3C/text%3E%3C/svg%3E">
+
+<title>NetPALOPS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@400;700;900&display=swap');
+
+:root {
+  --bg: #080810;
+  --surface: #0f0f1a;
+  --card: #13131f;
+  --border: #1f1f30;
+  --accent: #00e5a0;
+  --blue: #4f8eff;
+  --purple: #a855f7;
+  --red: #ff6b6b;
+  --gold: #f5c542;
+  --text: #e8e8f0;
+  --muted: #555570;
+  --muted2: #888899;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  overscroll-behavior: none;
+}
+
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:100;
+  opacity:0.3;
+}
+
+/* ── HEADER ── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(8,8,16,0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px 10px;
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.logo {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--accent);
+}
+.logo span { color: var(--text); }
+
+.year-badge {
+  font-size: 9px;
+  color: var(--muted2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+  border-radius: 4px;
+  transition: width 0.5s ease;
+  width: 0%;
+}
+
+.progress-text {
+  font-size: 10px;
+  color: var(--accent);
+  min-width: 30px;
+  text-align: right;
+}
+
+/* ── NAV TABS ── */
+.nav {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+
+.nav-btn {
+  flex-shrink: 0;
+  padding: 11px 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted2);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.nav-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ── CONTENT ── */
+.content { padding: 18px 16px; }
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── OVERVIEW ── */
+.overview-hero {
+  background: linear-gradient(135deg, rgba(0,229,160,0.08), rgba(79,142,255,0.06));
+  border: 1px solid rgba(0,229,160,0.15);
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.overview-hero h2 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+.overview-hero h2 span { color: var(--accent); }
+.overview-hero p { font-size: 10px; color: var(--muted2); line-height: 1.8; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-num {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 5px;
+}
+.stat-label { font-size: 9px; color: var(--muted2); letter-spacing: 0.5px; text-transform: uppercase; }
+
+.product-layers {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.product-layers h3 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 9px;
+  color: var(--muted2);
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+.layer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.layer:last-child { margin-bottom: 0; }
+.layer-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.layer-name { font-weight: 700; flex: 1; }
+.layer-desc { font-size: 9px; color: var(--muted2); }
+
+.week-card {
+  background: linear-gradient(135deg, rgba(0,229,160,0.06), rgba(0,229,160,0.02));
+  border: 1px solid rgba(0,229,160,0.2);
+  border-radius: 16px;
+  padding: 16px;
+}
+.week-card h3 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 9px;
+  color: var(--accent);
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+.week-task {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+  align-items: flex-start;
+}
+.week-task:last-child { margin-bottom: 0; }
+.week-num {
+  background: rgba(0,229,160,0.15);
+  color: var(--accent);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ── PHASES ── */
+.phase-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.phase-header {
+  padding: 16px 16px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.phase-dot-el {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.phase-meta { flex: 1; min-width: 0; }
+.phase-num { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+.phase-title { font-family: 'Unbounded', sans-serif; font-size: 12px; font-weight: 700; line-height: 1.3; margin-bottom: 3px; }
+.phase-period { font-size: 9px; color: var(--muted2); }
+.phase-progress { text-align: right; flex-shrink: 0; }
+.phase-progress-count { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; line-height: 1; }
+.phase-progress-label { font-size: 8px; color: var(--muted2); }
+.phase-bar { height: 2px; background: var(--border); margin: 0 16px; }
+.phase-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.phase-body { padding: 14px 16px 16px; display: none; }
+.phase-body.open { display: block; }
+.phase-goal {
+  font-size: 10px; color: var(--muted2); line-height: 1.7;
+  margin-bottom: 14px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.chevron { font-size: 12px; color: var(--muted); margin-top: 4px; transition: transform 0.2s; flex-shrink: 0; }
+.chevron.open { transform: rotate(180deg); }
+
+/* ── TASKS ── */
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  user-select: none;
+}
+.task-item:last-of-type { border-bottom: none; }
+.task-check {
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  margin-top: 1px;
+}
+.task-check.done { background: var(--accent); border-color: var(--accent); }
+.task-check.done::after { content: '✓'; color: #000; font-size: 11px; font-weight: 700; }
+.task-content { flex: 1; min-width: 0; }
+.task-title { font-size: 11px; line-height: 1.5; margin-bottom: 3px; }
+.task-title.done { text-decoration: line-through; color: var(--muted); }
+.task-detail { font-size: 10px; color: var(--muted2); line-height: 1.6; }
+.task-emoji { font-size: 15px; flex-shrink: 0; margin-top: 2px; }
+
+.milestone {
+  margin-top: 14px;
+  padding: 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 10px;
+  line-height: 1.6;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* ── BOOKS ── */
+.section-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted2);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 22px 0 10px;
+}
+.section-title:first-child { margin-top: 0; }
+
+.book-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s;
+}
+.book-card:active { transform: scale(0.98); }
+.book-spine {
+  width: 30px; height: 42px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.book-info { flex: 1; min-width: 0; }
+.book-title { font-size: 11px; font-weight: 700; line-height: 1.4; margin-bottom: 3px; }
+.book-author { font-size: 9px; color: var(--muted2); margin-bottom: 6px; }
+.book-why { font-size: 10px; color: var(--muted2); line-height: 1.6; }
+.book-check {
+  width: 22px; height: 22px;
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 11px;
+}
+.book-check.read { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+/* ── NOTES ── */
+.notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.add-note-btn {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.note-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  position: relative;
+}
+.note-date { font-size: 9px; color: var(--muted); margin-bottom: 8px; }
+.note-text { font-size: 12px; line-height: 1.7; white-space: pre-wrap; padding-right: 20px; }
+.note-delete {
+  position: absolute; top: 10px; right: 10px;
+  background: none; border: none; color: var(--muted);
+  font-size: 14px; cursor: pointer; padding: 4px;
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 22px 18px;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 100%;
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.modal h3 { font-family: 'Unbounded', sans-serif; font-size: 13px; margin-bottom: 14px; }
+.modal textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px;
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  resize: none;
+  height: 130px;
+  outline: none;
+}
+.modal textarea:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 10px; margin-top: 12px; }
+.btn-cancel {
+  flex: 1; padding: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted2);
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+}
+.btn-save {
+  flex: 2; padding: 13px;
+  background: var(--accent);
+  border: none;
+  border-radius: 12px;
+  color: #000;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  position: fixed;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  left: 16px; right: 16px;
+  background: var(--accent);
+  color: #000;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  z-index: 60;
+  box-shadow: 0 8px 32px rgba(0,229,160,0.3);
+  animation: slideUp 0.3s ease;
+}
+.install-banner.show { display: flex; }
+.install-banner-text { flex: 1; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.install-banner-btn {
+  background: #000;
+  color: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.install-banner-close {
+  background: none; border: none;
+  color: rgba(0,0,0,0.5);
+  font-size: 16px; cursor: pointer;
+  padding: 4px; flex-shrink: 0;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(8,8,16,0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 50;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-btn {
+  flex: 1;
+  padding: 12px 8px 10px;
+  background: none; border: none;
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.2s;
+  font-family: 'Space Mono', monospace;
+}
+.bottom-btn.active { color: var(--accent); }
+.bottom-icon { font-size: 20px; }
+.bottom-label { font-size: 8px; letter-spacing: 0.5px; }
+
+/* ── UTILS ── */
+.c1 { color: var(--accent); } .c2 { color: var(--blue); } .c3 { color: var(--purple); }
+.c4 { color: var(--red); } .c5 { color: var(--gold); }
+.bg1 { background: rgba(0,229,160,0.1); } .bg2 { background: rgba(79,142,255,0.1); }
+.bg3 { background: rgba(168,85,247,0.1); } .bg4 { background: rgba(255,107,107,0.1); }
+.bg5 { background: rgba(245,197,66,0.1); }
+
+.empty-state { text-align: center; padding: 50px 20px; color: var(--muted2); font-size: 11px; line-height: 1.8; }
+.empty-icon { font-size: 36px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">Net<span>PALOPS</span></div>
+    <div class="year-badge">2025 → 2030</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="globalFill"></div></div>
+    <div class="progress-text" id="globalPct">0%</div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="switchView('overview')">Visão Geral</button>
+  <button class="nav-btn" onclick="switchView('fases')">Fases</button>
+  <button class="nav-btn" onclick="switchView('livros')">Livros</button>
+  <button class="nav-btn" onclick="switchView('notas')">Notas</button>
+</div>
+
+<div class="content">
+
+  <!-- OVERVIEW -->
+  <div class="view active" id="view-overview">
+    <div class="overview-hero">
+      <h2>Cabo Verde<br><span>→ PALOPs</span></h2>
+      <p>AIOps para Telecomunicações<br>Caching · Analytics · IA · Revenue Share</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num c1" id="statDone">0</div><div class="stat-label">Tarefas Feitas</div></div>
+      <div class="stat-card"><div class="stat-num c2" id="statTotal">0</div><div class="stat-label">Total Tarefas</div></div>
+      <div class="stat-card"><div class="stat-num c3" id="statBooks">0</div><div class="stat-label">Livros Lidos</div></div>
+      <div class="stat-card"><div class="stat-num c4" id="statPhase">1</div><div class="stat-label">Fase Actual</div></div>
+    </div>
+    <div class="product-layers">
+      <h3>ARQUITECTURA DO PRODUTO</h3>
+      <div class="layer bg3"><div class="layer-dot" style="background:var(--purple)"></div><div class="layer-name c3">Camada 3 — IA</div><div class="layer-desc">Previsão de falhas + steering inteligente</div></div>
+      <div class="layer bg2"><div class="layer-dot" style="background:var(--blue)"></div><div class="layer-name c2">Camada 2 — Analytics</div><div class="layer-desc">Dashboard de poupança em tempo real</div></div>
+      <div class="layer bg1"><div class="layer-dot" style="background:var(--accent)"></div><div class="layer-name c1">Camada 1 — Core</div><div class="layer-desc">Caching distribuído + traffic optimization</div></div>
+    </div>
+    <div class="week-card">
+      <h3>// ESTA SEMANA</h3>
+      <div class="week-task"><div class="week-num">1</div><div>Abre a VM e corre: <strong>sudo apt update && sudo apt upgrade -y</strong></div></div>
+      <div class="week-task"><div class="week-num">2</div><div>Instala: <strong>sudo apt install wireshark squid -y</strong></div></div>
+      <div class="week-task"><div class="week-num">3</div><div>Captura tráfego no Wireshark, filtra por <strong>dns</strong> — observa que domínios aparecem mais</div></div>
+    </div>
+  </div>
+
+  <!-- FASES -->
+  <div class="view" id="view-fases"></div>
+
+  <!-- LIVROS -->
+  <div class="view" id="view-livros"></div>
+
+  <!-- NOTAS -->
+  <div class="view" id="view-notas">
+    <div class="notes-header">
+      <div class="section-title" style="margin:0">As Minhas Notas</div>
+      <button class="add-note-btn" onclick="openModal()">+ Nova Nota</button>
+    </div>
+    <div id="notesList"></div>
+  </div>
+
+</div>
+
+<!-- Install Banner -->
+<div class="install-banner" id="installBanner">
+  <div class="install-banner-text">Instala como app<br>no teu telemóvel!</div>
+  <button class="install-banner-btn" id="installBtn">Instalar</button>
+  <button class="install-banner-close" onclick="dismissInstall()">✕</button>
+</div>
+
+<!-- Note Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Nova Nota</h3>
+    <textarea id="noteInput" placeholder="Ideias, dúvidas, contactos, aprendizagens..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveNote()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="bottom-btn active" onclick="switchView('overview')" id="btn-overview"><div class="bottom-icon">🏠</div><div class="bottom-label">Início</div></button>
+  <button class="bottom-btn" onclick="switchView('fases')" id="btn-fases"><div class="bottom-icon">🗺️</div><div class="bottom-label">Fases</div></button>
+  <button class="bottom-btn" onclick="switchView('livros')" id="btn-livros"><div class="bottom-icon">📚</div><div class="bottom-label">Livros</div></button>
+  <button class="bottom-btn" onclick="switchView('notas')" id="btn-notas"><div class="bottom-icon">📝</div><div class="bottom-label">Notas</div></button>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const PHASES = [
+  {
+    id:'p1', color:'c1', dotColor:'var(--accent)',
+    num:'Fase 1', title:'Fundação Técnica', period:'2025 — início 2026',
+    goal:'Objectivo: dominar as ferramentas do produto e construir o primeiro protótipo de caching funcional.',
+    tasks:[
+      {id:'p1t1',emoji:'📖',title:'Ler TCP/IP Illustrated Vol.1 — W. Richard Stevens',detail:'Liga o que já sabes de BGP/OSPF ao comportamento real do tráfego. Lê com o Wireshark aberto ao lado.'},
+      {id:'p1t2',emoji:'📖',title:'Ler HTTP: The Definitive Guide — David Gourley',detail:'O caching que vais construir vive na camada HTTP. Tens de dominar isto completamente.'},
+      {id:'p1t3',emoji:'🐧',title:'Dominar o terminal Linux a fundo',detail:'Networking stack, iptables/nftables, systemd, ssh, tmux. Sem isto não operas nada em produção.'},
+      {id:'p1t4',emoji:'🔍',title:'Instalar e explorar o Wireshark',detail:'Captura tráfego, filtra por dns e http, identifica os domínios externos mais frequentes da tua rede.'},
+      {id:'p1t5',emoji:'⚙️',title:'Instalar e configurar o Squid Proxy',detail:'Corre numa VM, intercepta tráfego HTTP, observa os logs de cache hit vs miss em tempo real.'},
+      {id:'p1t6',emoji:'📊',title:'Instalar ntopng e Grafana',detail:'Visualiza tráfego em tempo real. Começa a ver a rede como um ISP a vê.'},
+      {id:'p1t7',emoji:'🐍',title:'Python networking — sockets e Scapy',detail:'Escreve scripts que analisam tráfego. Isto é a base do teu produto.'},
+      {id:'p1t8',emoji:'🎓',title:'Curso: Computer Networking — Georgia Tech (Udacity)',detail:'Gratuito. Perspectiva prática americana. Excelente para conceitos de latência e throughput.'},
+    ],
+    milestone:'🏁 Marco: Squid a cachear tráfego HTTP real numa VM com dashboard Grafana a mostrar métricas de poupança.'
+  },
+  {
+    id:'p2', color:'c2', dotColor:'var(--blue)',
+    num:'Fase 2', title:'Protótipo Real + Projecto Final', period:'2026 — 2027',
+    goal:'Objectivo: construir um sistema de caching distribuído funcional e documentar poupanças reais. Usar como projecto final de curso.',
+    tasks:[
+      {id:'p2t1',emoji:'📖',title:'Ler Designing Data-Intensive Applications — Martin Kleppmann',detail:'O melhor livro para arquitectar sistemas distribuídos. Define como estruturas o teu produto.'},
+      {id:'p2t2',emoji:'🏗️',title:'Arquitectar sistema de caching com múltiplos nós',detail:'Simula uma mini-rede ISP com 3-4 VMs. Um nó central + nós de edge. Python a coordenar tudo.'},
+      {id:'p2t3',emoji:'📈',title:'Construir dashboard de poupança em tempo real',detail:'Mostra: GBs poupados, custo evitado em €, cache hit ratio. Este dashboard é o teu argumento de venda.'},
+      {id:'p2t4',emoji:'🎓',title:'Propor o sistema como Projecto Final de Curso',detail:'Validas academicamente e tens tempo pago pelo curso para desenvolver. Mata dois coelhos de uma cajadada.'},
+      {id:'p2t5',emoji:'🤝',title:'Identificar potencial co-fundador técnico',detail:'Alguém em Cabo Verde ou na diáspora. Redes + Business ou Redes + DevOps é a combinação ideal.'},
+      {id:'p2t6',emoji:'📡',title:'Pesquisar os ISPs de Cabo Verde a fundo',detail:'CV Móvel, Unitel T+. Quem são os decisores técnicos? LinkedIn, eventos do sector, contactos da universidade.'},
+      {id:'p2t7',emoji:'📋',title:'Documentar poupanças com dados simulados',detail:'Relatório técnico: sem sistema X€/mês, com sistema Y€/mês. Este é o teu pitch técnico inicial.'},
+    ],
+    milestone:'🏁 Marco: sistema funcional que prova 35-45% de redução de tráfego externo, com dashboard e relatório técnico.'
+  },
+  {
+    id:'p3', color:'c3', dotColor:'var(--purple)',
+    num:'Fase 3', title:'IA + Primeiro Contacto com Mercado', period:'2027 — 2028',
+    goal:'Objectivo: adicionar inteligência ao sistema e conseguir o primeiro piloto com um ISP real.',
+    tasks:[
+      {id:'p3t1',emoji:'📖',title:'Ler Hands-On Machine Learning — Aurélien Géron',detail:'O melhor livro prático de ML em Python. Foca nos capítulos de regressão e séries temporais.'},
+      {id:'p3t2',emoji:'📖',title:'Ler Time Series Forecasting in Python — Marco Peixeiro',detail:'Directamente aplicável a previsão de métricas de rede: latência, packet loss, utilização de links.'},
+      {id:'p3t3',emoji:'🔮',title:'Construir modelo de previsão de falhas',detail:'Input: latência, packet loss, utilização. Output: probabilidade de falha nas próximas 2h. Treina em dados sintéticos.'},
+      {id:'p3t4',emoji:'🧠',title:'Implementar traffic steering inteligente',detail:'BGP mas com ML a decidir o próximo hop com base em condições previstas. Diferenciação brutal.'},
+      {id:'p3t5',emoji:'📋',title:'Preparar pitch deck com ROI calculado',detail:'Custo actual de backbone: X€/mês. Com o sistema: Y€/mês. Tu ficas com 20-25% da diferença.'},
+      {id:'p3t6',emoji:'🌍',title:'Candidatar a aceleradoras africanas',detail:'Google for Startups Africa, AfriLabs, CTIC Dakar, MEST Africa. Rede e credibilidade mesmo sem financiamento.'},
+      {id:'p3t7',emoji:'🤝',title:'Conseguir reunião com pelo menos 1 ISP em CV',detail:'Usa contactos da universidade, LinkedIn, eventos do sector em Portugal. Mostra o protótipo, não o plano.'},
+    ],
+    milestone:'🏁 Marco: piloto acordado com um ISP — mesmo que gratuito. Dados reais são ouro para treinar a IA.'
+  },
+  {
+    id:'p4', color:'c4', dotColor:'var(--red)',
+    num:'Fase 4', title:'Primeiro Contrato + Receita Real', period:'2028 — 2029',
+    goal:'Objectivo: converter o piloto em contrato de revenue share e gerar a primeira receita recorrente.',
+    tasks:[
+      {id:'p4t1',emoji:'📊',title:'Documentar poupanças reais do piloto',detail:'Com dados reais do ISP, prova exactamente quanto poupaste. Isto fecha o contrato.'},
+      {id:'p4t2',emoji:'🤖',title:'Afinar modelos de IA com dados reais',detail:'Dados reais de tráfego de um ISP transformam completamente a qualidade e precisão dos modelos.'},
+      {id:'p4t3',emoji:'⚖️',title:'Negociar contrato de revenue share',detail:'20-25% do valor poupado mensalmente. O ISP não paga nada se não poupar. Risco zero para eles.'},
+      {id:'p4t4',emoji:'📖',title:'Ler SRE Book do Google (gratuito online)',detail:'Operar em produção é diferente de desenvolver. Aprende antes de teres clientes reais a depender de ti.'},
+      {id:'p4t5',emoji:'👥',title:'Construir equipa mínima em Cabo Verde',detail:'1 engenheiro de redes local + 1 pessoa de operações. Não consegues operar remotamente a longo prazo.'},
+      {id:'p4t6',emoji:'🌐',title:'Expandir contactos para Angola e Moçambique',detail:'"Reduzimos custos de backbone em 40% em Cabo Verde." Esta frase abre portas em todo o continente.'},
+    ],
+    milestone:'🏁 Marco: primeiro cheque de revenue share recebido. Produto em produção num ISP real com SLA definido.'
+  },
+  {
+    id:'p5', color:'c5', dotColor:'var(--gold)',
+    num:'Fase 5', title:'Escala PALOPs + Objectivo 2030', period:'2029 — 2030',
+    goal:'Objectivo: 3+ ISPs com contratos activos, receita recorrente de 6 dígitos, produto tecnicamente defensável.',
+    tasks:[
+      {id:'p5t1',emoji:'🌍',title:'Expansão: Angola, Moçambique, Guiné-Bissau',detail:'Mesmos problemas, mesma solução. O produto já está feito — adaptas para cada mercado regulatório.'},
+      {id:'p5t2',emoji:'🤖',title:'IA madura com dados de múltiplas redes',detail:'Modelos treinados em vários ISPs são exponencialmente melhores. Vantagem competitiva quase impossível de copiar.'},
+      {id:'p5t3',emoji:'💰',title:'Levantar investimento se necessário',detail:'Com receita recorrente tens poder de negociação real. Levantas capital em força, não em desespero.'},
+      {id:'p5t4',emoji:'🛡️',title:'Proteger a propriedade intelectual',detail:'Regista o produto. A IA treinada em dados reais de múltiplos ISPs é o moat mais difícil de copiar.'},
+      {id:'p5t5',emoji:'📰',title:'Visibilidade internacional',detail:'MIT Technology Review Africa, Web Summit, AfricaCom. Um artigo certo abre mais portas que 100 emails.'},
+      {id:'p5t6',emoji:'🎯',title:'Meta 2030: receita de 6 dígitos anuais',detail:'3+ ISPs × 30-50k€/ano de revenue share = base sólida. A partir daqui o crescimento é geométrico.'},
+    ],
+    milestone:'🎯 Marco 2030: empresa com receita de 6 dígitos anuais e presença consolidada em 3+ países dos PALOPs.'
+  }
+];
+
+const BOOKS = [
+  { section:'Prioridade 1 — Começa agora', items:[
+    {id:'b1',emoji:'📡',color:'#00e5a0',title:'TCP/IP Illustrated Vol.1',author:'W. Richard Stevens',why:'Liga o que sabes de BGP/OSPF ao comportamento real do tráfego. O livro mais importante para o teu produto.'},
+    {id:'b2',emoji:'🌐',color:'#4f8eff',title:'HTTP: The Definitive Guide',author:'David Gourley',why:'O caching HTTP é o núcleo do teu produto. Tens de dominar isto completamente. Disponível online.'},
+  ]},
+  { section:'Prioridade 2 — A seguir', items:[
+    {id:'b3',emoji:'🐍',color:'#a855f7',title:'Python Network Programming',author:'Dr. M. O. Faruque Sarker',why:'Transforma o teu conhecimento de redes em código funcional. Sockets, protocolos, automação de redes.'},
+    {id:'b4',emoji:'🏗️',color:'#ff6b6b',title:'Designing Data-Intensive Applications',author:'Martin Kleppmann',why:'O melhor livro sobre sistemas distribuídos modernos. Define como arquitectas o teu produto.'},
+  ]},
+  { section:'Prioridade 3 — Fase de IA', items:[
+    {id:'b5',emoji:'🤖',color:'#f5c542',title:'Hands-On Machine Learning',author:'Aurélien Géron',why:'O melhor livro prático de ML em Python. Foca nos capítulos de séries temporais para prever falhas.'},
+    {id:'b6',emoji:'📈',color:'#00e5a0',title:'Time Series Forecasting in Python',author:'Marco Peixeiro',why:'Directamente aplicável a métricas de rede: latência, packet loss, utilização de links.'},
+  ]},
+  { section:'Prioridade 4 — Em produção', items:[
+    {id:'b7',emoji:'⚙️',color:'#4f8eff',title:'Site Reliability Engineering',author:'Google (gratuito online)',why:'Operar em produção é completamente diferente de desenvolver. Lê antes de teres clientes reais.'},
+  ]},
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let state = { tasks:{}, books:{}, notes:[] };
+
+function loadState() {
+  try { const s = localStorage.getItem('netpalops_v3'); if(s) state = JSON.parse(s); } catch(e){}
+}
+function saveState() {
+  try { localStorage.setItem('netpalops_v3', JSON.stringify(state)); } catch(e){}
+}
+
+// ── RENDER PHASES ──────────────────────────────────────────────────────────────
+function renderFases() {
+  const el = document.getElementById('view-fases');
+  el.innerHTML = PHASES.map(p => {
+    const done = p.tasks.filter(t => state.tasks[t.id]).length;
+    const total = p.tasks.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const tasksHTML = p.tasks.map(t => {
+      const isDone = !!state.tasks[t.id];
+      return `<div class="task-item" onclick="toggleTask('${t.id}')">
+        <div class="task-check ${isDone?'done':''}"></div>
+        <div class="task-emoji">${t.emoji}</div>
+        <div class="task-content">
+          <div class="task-title ${isDone?'done':''}">${t.title}</div>
+          <div class="task-detail">${t.detail}</div>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="phase-card">
+      <div class="phase-header" onclick="togglePhase('${p.id}','${p.id}chev')">
+        <div class="phase-dot-el" style="background:${p.dotColor}"></div>
+        <div class="phase-meta">
+          <div class="phase-num ${p.color}">${p.num}</div>
+          <div class="phase-title">${p.title}</div>
+          <div class="phase-period">${p.period}</div>
+        </div>
+        <div class="phase-progress">
+          <div class="phase-progress-count ${p.color}">${done}/${total}</div>
+          <div class="phase-progress-label">tarefas</div>
+        </div>
+        <div class="chevron" id="${p.id}chev">▾</div>
+      </div>
+      <div class="phase-bar"><div class="phase-bar-fill" style="width:${pct}%;background:${p.dotColor}"></div></div>
+      <div class="phase-body" id="body-${p.id}">
+        <div class="phase-goal">${p.goal}</div>
+        ${tasksHTML}
+        <div class="milestone">${p.milestone}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── RENDER BOOKS ───────────────────────────────────────────────────────────────
+function renderBooks() {
+  const el = document.getElementById('view-livros');
+  el.innerHTML = BOOKS.map(s => {
+    const items = s.items.map(b => {
+      const isRead = !!state.books[b.id];
+      return `<div class="book-card" onclick="toggleBook('${b.id}')">
+        <div class="book-spine" style="background:${b.color}22">${b.emoji}</div>
+        <div class="book-info">
+          <div class="book-title" style="${isRead?'text-decoration:line-through;color:var(--muted)':''}">${b.title}</div>
+          <div class="book-author">${b.author}</div>
+          <div class="book-why">${b.why}</div>
+        </div>
+        <div class="book-check ${isRead?'read':''}">${isRead?'✓':''}</div>
+      </div>`;
+    }).join('');
+    return `<div class="section-title">${s.section}</div>${items}`;
+  }).join('');
+}
+
+// ── RENDER NOTES ───────────────────────────────────────────────────────────────
+function renderNotes() {
+  const el = document.getElementById('notesList');
+  if (!state.notes.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📝</div>Ainda não tens notas.<br>Guarda ideias, dúvidas, contactos<br>e aprendizagens aqui.</div>`;
+    return;
+  }
+  el.innerHTML = state.notes.slice().reverse().map((n,ri) => {
+    const i = state.notes.length - 1 - ri;
+    return `<div class="note-card">
+      <div class="note-date">${n.date}</div>
+      <div class="note-text">${n.text}</div>
+      <button class="note-delete" onclick="deleteNote(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ── STATS ──────────────────────────────────────────────────────────────────────
+function updateStats() {
+  const all = PHASES.flatMap(p => p.tasks);
+  const done = all.filter(t => state.tasks[t.id]).length;
+  const total = all.length;
+  const books = Object.values(state.books).filter(Boolean).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  document.getElementById('globalFill').style.width = pct+'%';
+  document.getElementById('globalPct').textContent = pct+'%';
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statBooks').textContent = books;
+
+  let phase = 1;
+  PHASES.forEach((p,i) => {
+    const d = p.tasks.filter(t => state.tasks[t.id]).length;
+    if (d > 0) phase = d === p.tasks.length ? Math.min(i+2,5) : i+1;
+  });
+  document.getElementById('statPhase').textContent = phase;
+}
+
+// ── INTERACTIONS ───────────────────────────────────────────────────────────────
+function toggleTask(id) {
+  state.tasks[id] = !state.tasks[id];
+  saveState(); renderFases(); updateStats();
+}
+
+function toggleBook(id) {
+  state.books[id] = !state.books[id];
+  saveState(); renderBooks(); updateStats();
+}
+
+function togglePhase(id, chevId) {
+  const body = document.getElementById('body-'+id);
+  const chev = document.getElementById(chevId);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.bottom-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  const views = ['overview','fases','livros','notas'];
+  const idx = views.indexOf(name);
+  document.querySelectorAll('.nav-btn')[idx]?.classList.add('active');
+  document.getElementById('btn-'+name)?.classList.add('active');
+}
+
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('noteInput').focus(), 300);
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('noteInput').value = '';
+}
+function saveNote() {
+  const text = document.getElementById('noteInput').value.trim();
+  if (!text) return;
+  const now = new Date();
+  const date = now.toLocaleDateString('pt-PT',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  state.notes.push({text,date});
+  saveState(); renderNotes(); closeModal();
+}
+function deleteNote(i) {
+  if (confirm('Apagar esta nota?')) {
+    state.notes.splice(i,1);
+    saveState(); renderNotes();
+  }
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── PWA INSTALL ────────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('installDismissed')) {
+    document.getElementById('installBanner').classList.add('show');
+  }
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    document.getElementById('installBanner').classList.remove('show');
+  }
+  deferredPrompt = null;
+});
+
+function dismissInstall() {
+  document.getElementById('installBanner').classList.remove('show');
+  localStorage.setItem('installDismissed','1');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+// ── SERVICE WORKER ─────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('SW registado'))
+      .catch(e => console.log('SW erro:', e));
+  });
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────────
+loadState();
+renderFases();
+renderBooks();
+renderNotes();
+updateStats();
+</script>
+</body>
+</html>
